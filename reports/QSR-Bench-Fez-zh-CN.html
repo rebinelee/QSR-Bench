@@ -1,0 +1,671 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QSR-Bench · 180 条查询真机验证</title><style>body{max-width:940px;margin:auto;padding:4vw;font:17px/1.8 system-ui,sans-serif;color:#15283c;background:#fff}h1,h2,h3{line-height:1.4;color:#123655}h1{border-top:8px solid #07746c;padding-top:1em;font-size:2em}h2{margin-top:2em;padding-bottom:.5em;border-bottom:1px solid #91b4bb}strong{color:#025b59}table{display:block;width:100%;overflow:auto;border-collapse:collapse;font-size:.91em;font-variant-numeric:tabular-nums;white-space:nowrap}thead{background:#123655;color:white}td,th{padding:8px 12px;border-bottom:1px solid #dae4ea}tbody tr:nth-child(even){background:#f3f7f8}tr:hover td{background:#ddf5eb}p{overflow-wrap:anywhere}header{display:none}@media(max-width:600px){body{font-size:16px}h1{font-size:1.6em}h2{font-size:1.35em}}
+</style></head><body><h1 id="同一组候选真机重排能否改善检索">同一组候选，真机重排能否改善检索？</h1>
+<p>QSR-Bench　·　2027 年 1 月 1 日　·　EmbeddingGemma-300M　·　IBM ibm_fez</p><figure style="margin:1.6rem 0;padding:1rem;background:#f5f7fa"><figcaption>同一组 180 条查询 · nDCG@10（横轴从 0 到 0.6）</figcaption><div style="margin:1em 0">768 维余弦<b style="float:right">0.52038</b><div style="background:#dfe6ed"><div style="height:.8em;width:86.7301%;background:#006c64"></div></div></div><div style="margin:1em 0">PCA-8 余弦<b style="float:right">0.35056</b><div style="background:#dfe6ed"><div style="height:.8em;width:58.4263%;background:#396f8d"></div></div></div><div style="margin:1em 0">理想 ZZ<b style="float:right">0.32838</b><div style="background:#dfe6ed"><div style="height:.8em;width:54.7293%;background:#396f8d"></div></div></div><div style="margin:1em 0">无噪声采样均值<b style="float:right">0.32403</b><div style="background:#dfe6ed"><div style="height:.8em;width:54.0043%;background:#396f8d"></div></div></div><div style="margin:1em 0">真机 ZZ<b style="float:right">0.23983</b><div style="background:#dfe6ed"><div style="height:.8em;width:39.9722%;background:#b04425"></div></div></div></figure>
+<p><strong>在预先固定的 180 条查询上，真机 nDCG@10 为 0.23983，原维余弦为 0.52038。配对差值 -0.28055，按批次重采样的 95% 区间为 [-0.32621, -0.23517]。</strong> 真机在 15 条上更好，46 条持平，119 条更差。这组结果不支持用当前真机核替代原维余弦。</p>
+<p>从 768 维降到 8 维后，余弦已下降 0.16982。改用理想 ZZ 核又变化 -0.02218。从理想核到真机的变化为 -0.08854。下面将抽样波动和设备上的实际变化分开报告。</p>
+<h2 id="1-主实验--180-条查询配对比较">1　主实验 · 180 条查询配对比较</h2>
+<p>每个任务 12 条查询。每条固定 20 篇文档，使用最初冻结的 CPU 向量和角度。无命中查询保留在分母中。每个相关等级按线性增益计算 nDCG，理想排序和召回分母使用完整 qrels。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">方法</th>
+<th style="text-align: right;">nDCG@10</th>
+<th style="text-align: right;">MRR@10</th>
+<th style="text-align: right;">Recall@5</th>
+<th style="text-align: right;">Recall@20</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">768 维余弦</td>
+<td style="text-align: right;">0.52038</td>
+<td style="text-align: right;">0.59830</td>
+<td style="text-align: right;">0.44086</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PCA-8 余弦</td>
+<td style="text-align: right;">0.35056</td>
+<td style="text-align: right;">0.35946</td>
+<td style="text-align: right;">0.31275</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PCA-8 RBF</td>
+<td style="text-align: right;">0.32539</td>
+<td style="text-align: right;">0.33475</td>
+<td style="text-align: right;">0.30958</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">理想 ZZ</td>
+<td style="text-align: right;">0.32838</td>
+<td style="text-align: right;">0.33857</td>
+<td style="text-align: right;">0.30742</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">无噪声 512 次，固定种子</td>
+<td style="text-align: right;">0.31912</td>
+<td style="text-align: right;">0.32570</td>
+<td style="text-align: right;">0.29222</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">无噪声 512 次，2,000 次均值</td>
+<td style="text-align: right;">0.32403</td>
+<td style="text-align: right;">0.33323</td>
+<td style="text-align: right;">0.29238</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">IBM 真机，512 次</td>
+<td style="text-align: right;">0.23983</td>
+<td style="text-align: right;">0.23901</td>
+<td style="text-align: right;">0.17947</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">候选内标注上限</td>
+<td style="text-align: right;">0.66360</td>
+<td style="text-align: right;">0.78333</td>
+<td style="text-align: right;">0.53505</td>
+<td style="text-align: right;">0.54189</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">左项减右项</th>
+<th style="text-align: right;">Δ nDCG@10</th>
+<th style="text-align: right;">配对 95% 区间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">PCA-8 余弦 − 原维余弦</td>
+<td style="text-align: right;">-0.16982</td>
+<td style="text-align: right;">[-0.20982, -0.13070]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">理想 ZZ − PCA-8 余弦</td>
+<td style="text-align: right;">-0.02218</td>
+<td style="text-align: right;">[-0.04374, +0.00090]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">理想 ZZ − RBF</td>
+<td style="text-align: right;">+0.00299</td>
+<td style="text-align: right;">[-0.00552, +0.01227]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">重复采样均值 − 理想 ZZ</td>
+<td style="text-align: right;">-0.00435</td>
+<td style="text-align: right;">[-0.01076, +0.00261]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">真机 − 理想 ZZ</td>
+<td style="text-align: right;">-0.08854</td>
+<td style="text-align: right;">[-0.11791, -0.06149]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">真机 − 重复采样均值</td>
+<td style="text-align: right;">-0.08419</td>
+<td style="text-align: right;">[-0.11248, -0.05767]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">真机 − 原维余弦（主终点）</td>
+<td style="text-align: right;">-0.28055</td>
+<td style="text-align: right;">[-0.32621, -0.23517]</td>
+</tr>
+</tbody>
+</table>
+<p>共有 141 条查询在前 20 篇内含已标注正例。剩余 39 条无法通过重排找回正例。仅看有正例的查询时，真机与余弦的平均差为 -0.35815。此为描述性分析。重排不改变 Recall@20。</p>
+<p>主分析对 12 个完整作业批次配对重采样 10,000 次，保留同批相关性。改按任务和长度分层时，主差值的区间为 [-0.31289, -0.24757]。逐一删去一个批次后的差值范围为 -0.29536 至 -0.26792，逐一删去一个任务为 -0.29612 至 -0.25245。12 个批次提供的独立信息有限。</p>
+<h2 id="2-核值误差与顺序变化">2　核值误差与顺序变化</h2>
+<p>共 3,600 条 8 比特电路，1,843,200 次读出中有 708,600 次全零。理想平均核为 0.72120。下表以理想核为参照，比较同一查询内的 190 对文档顺序，合计 34,200 次比较。同分包含任一侧同分。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">来源</th>
+<th style="text-align: right;">平均核</th>
+<th style="text-align: right;">平均偏差</th>
+<th style="text-align: right;">均方根误差</th>
+<th style="text-align: right;">反转率</th>
+<th style="text-align: right;">同分对数</th>
+<th style="text-align: right;">平均 Spearman ρ</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">无噪声单次采样</td>
+<td style="text-align: right;">0.72106</td>
+<td style="text-align: right;">-0.00015</td>
+<td style="text-align: right;">0.01895</td>
+<td style="text-align: right;">6.26%</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">0.9605</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">真机</td>
+<td style="text-align: right;">0.38444</td>
+<td style="text-align: right;">-0.33676</td>
+<td style="text-align: right;">0.35820</td>
+<td style="text-align: right;">28.66%</td>
+<td style="text-align: right;">298</td>
+<td style="text-align: right;">0.5522</td>
+</tr>
+</tbody>
+</table>
+<p>理论二项采样的均方根误差为 0.01853，2,000 次模拟的平均反转率为 6.41%。真机有 9,803 对反转，其核值误差是理论采样误差的 19.33 倍。仅考虑固定样本上的 512 次无噪声采样，批量 nDCG 的 95% 模拟范围为 [0.31322, 0.33459]。这与查询重采样的置信区间含义不同。</p>
+<p>同分时沿用余弦名次。对 20 条受同分处理影响的查询，在同分组内按标注作最差或最佳排列，整体真机 nDCG 范围为 [0.23268, 0.24008]。这些边界仅用于诊断。即使在同分组内采用对真机最有利的排列，仍低于理想核。设备和无噪声采样的差异可能涉及门、读出、路由和时间变化，本实验无法单独识别各项因果贡献。</p>
+<h3 id="独立复测--同一批-15-条查询">独立复测 · 同一批 15 条查询</h3>
+<p>主实验结算后，在原后端重新编译并打乱首批 300 对的顺序，独立测量 256 次。A、B 是首批的前后各 256 次，C 是独立作业。三者 nDCG@10 依次为 0.26051、0.17331、0.27586。复测与首批校准时间戳不同。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">读出对照</th>
+<th style="text-align: right;">核值均方根差</th>
+<th style="text-align: right;">反转率</th>
+<th style="text-align: right;">同分率</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">A 与 B</td>
+<td style="text-align: right;">0.04287</td>
+<td style="text-align: right;">22.95%</td>
+<td style="text-align: right;">3.58%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">A 与 C</td>
+<td style="text-align: right;">0.04445</td>
+<td style="text-align: right;">23.02%</td>
+<td style="text-align: right;">3.61%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">B 与 C</td>
+<td style="text-align: right;">0.04392</td>
+<td style="text-align: right;">21.65%</td>
+<td style="text-align: right;">3.82%</td>
+</tr>
+</tbody>
+</table>
+<p>首批内的两半共享编译和运行条件。只有一次跨作业复测，不能估计长期漂移。主分析仍为 180 条。跨作业与批内的均方根差接近，但三组检索指标差异较大，说明这 15 条查询的排名对读出扰动敏感。</p>
+<h2 id="3-gpu-离线扩展--720-条查询">3　GPU 离线扩展 · 720 条查询</h2>
+<p>使用同一模型的独立 GPU 向量，共 84,423 行。交接记录显示，使用 4,014 行复测值后，与原 CPU 对照超出容差的行数从 86 降至 0。云端重建 1,344 个分块对应的矩阵并核对摘要。CPU 与 GPU 的真机子集 3,600 个候选及顺序相同，精确核最大差为 7.42e-06。两者 12 份输入文件哈希均不同，真机全程只使用原 CPU 版。原交接对照中，五个核心方法在 180 条查询上的名次均未改变。但重复模拟的逐查询期望有 19 条存在数值差异，因此真机分析单独复算了 CPU 参考值。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">方法</th>
+<th style="text-align: right;">nDCG@10</th>
+<th style="text-align: right;">MRR@10</th>
+<th style="text-align: right;">Recall@5</th>
+<th style="text-align: right;">Recall@20</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BM25 原排序</td>
+<td style="text-align: right;">0.39561</td>
+<td style="text-align: right;">0.46326</td>
+<td style="text-align: right;">0.33996</td>
+<td style="text-align: right;">0.46770</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">768 维余弦</td>
+<td style="text-align: right;">0.52594</td>
+<td style="text-align: right;">0.61180</td>
+<td style="text-align: right;">0.45800</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MRL-512 余弦</td>
+<td style="text-align: right;">0.51935</td>
+<td style="text-align: right;">0.59835</td>
+<td style="text-align: right;">0.44676</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PCA-8 余弦</td>
+<td style="text-align: right;">0.32582</td>
+<td style="text-align: right;">0.34912</td>
+<td style="text-align: right;">0.27255</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PCA-8 RBF</td>
+<td style="text-align: right;">0.31487</td>
+<td style="text-align: right;">0.34113</td>
+<td style="text-align: right;">0.26723</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">理想 ZZ</td>
+<td style="text-align: right;">0.32057</td>
+<td style="text-align: right;">0.34317</td>
+<td style="text-align: right;">0.26341</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">无噪声 512 次，固定种子</td>
+<td style="text-align: right;">0.31263</td>
+<td style="text-align: right;">0.33362</td>
+<td style="text-align: right;">0.26649</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">无噪声 512 次，2,000 次均值</td>
+<td style="text-align: right;">0.31819</td>
+<td style="text-align: right;">0.34056</td>
+<td style="text-align: right;">0.26566</td>
+<td style="text-align: right;">0.54623</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">左项减右项</th>
+<th style="text-align: right;">Δ nDCG@10</th>
+<th style="text-align: right;">配对 95% 区间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">PCA-8 余弦 − 原维余弦</td>
+<td style="text-align: right;">-0.20012</td>
+<td style="text-align: right;">[-0.21805, -0.18208]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">理想 ZZ − PCA-8 余弦</td>
+<td style="text-align: right;">-0.00525</td>
+<td style="text-align: right;">[-0.01610, +0.00587]</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">理想 ZZ − RBF</td>
+<td style="text-align: right;">+0.00569</td>
+<td style="text-align: right;">[-0.00034, +0.01196]</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">重复采样均值 − 理想 ZZ</td>
+<td style="text-align: right;">-0.00238</td>
+<td style="text-align: right;">[-0.00563, +0.00087]</td>
+</tr>
+</tbody>
+</table>
+<p>离线按任务和长度分组做 10,000 次配对重采样，CQADupStack 以论坛为单位。下表是不同压缩方式的 nDCG@10。列出的有限采样项使用预设的单次随机流，不能据此决定最佳 shots。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">输入</th>
+<th style="text-align: right;">余弦</th>
+<th style="text-align: right;">RBF</th>
+<th style="text-align: right;">精确 ZZ</th>
+<th style="text-align: right;">128 次</th>
+<th style="text-align: right;">512 次</th>
+<th style="text-align: right;">2,048 次</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">PCA-4</td>
+<td style="text-align: right;">0.29551</td>
+<td style="text-align: right;">0.28473</td>
+<td style="text-align: right;">0.28255</td>
+<td style="text-align: right;">0.28863</td>
+<td style="text-align: right;">0.28654</td>
+<td style="text-align: right;">0.28499</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PCA-8</td>
+<td style="text-align: right;">0.32582</td>
+<td style="text-align: right;">0.31487</td>
+<td style="text-align: right;">0.32057</td>
+<td style="text-align: right;">0.30900</td>
+<td style="text-align: right;">0.31263</td>
+<td style="text-align: right;">0.31901</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PCA-12</td>
+<td style="text-align: right;">0.33864</td>
+<td style="text-align: right;">0.33467</td>
+<td style="text-align: right;">0.33602</td>
+<td style="text-align: right;">0.32845</td>
+<td style="text-align: right;">0.33054</td>
+<td style="text-align: right;">0.33237</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MRL-4</td>
+<td style="text-align: right;">0.24531</td>
+<td style="text-align: right;">0.23777</td>
+<td style="text-align: right;">0.24622</td>
+<td style="text-align: right;">0.25315</td>
+<td style="text-align: right;">0.24141</td>
+<td style="text-align: right;">0.24736</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MRL-8</td>
+<td style="text-align: right;">0.29738</td>
+<td style="text-align: right;">0.28265</td>
+<td style="text-align: right;">0.29068</td>
+<td style="text-align: right;">0.28660</td>
+<td style="text-align: right;">0.29082</td>
+<td style="text-align: right;">0.28846</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MRL-12</td>
+<td style="text-align: right;">0.32671</td>
+<td style="text-align: right;">0.31787</td>
+<td style="text-align: right;">0.32114</td>
+<td style="text-align: right;">0.32089</td>
+<td style="text-align: right;">0.31608</td>
+<td style="text-align: right;">0.32136</td>
+</tr>
+</tbody>
+</table>
+<h3 id="检索入口敏感性">检索入口敏感性</h3>
+<p>先在 26 个完整语料库执行 BM25 筛选前 100 篇，再按余弦保留 20 篇。720 条中有 593 条在前 100 篇内含正例，580 条在前 20 篇内含正例。对不超过一万篇的三个库另做全库稠密检索，沿用各自 48 条查询。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">任务</th>
+<th style="text-align: right;">经 BM25 的余弦</th>
+<th style="text-align: right;">全库余弦</th>
+<th style="text-align: right;">全库召回后理想 ZZ</th>
+<th style="text-align: right;">平均重叠篇数 / 20</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">arguana</td>
+<td style="text-align: right;">0.66366</td>
+<td style="text-align: right;">0.68220</td>
+<td style="text-align: right;">0.52762</td>
+<td style="text-align: right;">13.94</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">nfcorpus</td>
+<td style="text-align: right;">0.32303</td>
+<td style="text-align: right;">0.37409</td>
+<td style="text-align: right;">0.27088</td>
+<td style="text-align: right;">8.85</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">scifact</td>
+<td style="text-align: right;">0.87740</td>
+<td style="text-align: right;">0.85671</td>
+<td style="text-align: right;">0.43619</td>
+<td style="text-align: right;">11.71</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-分任务结果">4　分任务结果</h2>
+<p>各任务等权。左两列指标为 48 条 GPU 离线样本，其余为其中 12 条 CPU 冻结配对样本。指标均为 nDCG@10。任务内样本少，单项波动只作探索性描述。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">任务</th>
+<th style="text-align: right;">离线余弦</th>
+<th style="text-align: right;">离线理想</th>
+<th style="text-align: right;">配对余弦</th>
+<th style="text-align: right;">配对理想</th>
+<th style="text-align: right;">真机</th>
+<th style="text-align: right;">真机减配对余弦</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">arguana</td>
+<td style="text-align: right;">0.6637</td>
+<td style="text-align: right;">0.5220</td>
+<td style="text-align: right;">0.6626</td>
+<td style="text-align: right;">0.5922</td>
+<td style="text-align: right;">0.3983</td>
+<td style="text-align: right;">-0.2643</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">climate-fever</td>
+<td style="text-align: right;">0.2372</td>
+<td style="text-align: right;">0.0564</td>
+<td style="text-align: right;">0.1663</td>
+<td style="text-align: right;">0.0446</td>
+<td style="text-align: right;">0.0297</td>
+<td style="text-align: right;">-0.1366</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">cqadupstack</td>
+<td style="text-align: right;">0.3713</td>
+<td style="text-align: right;">0.1760</td>
+<td style="text-align: right;">0.2105</td>
+<td style="text-align: right;">0.1089</td>
+<td style="text-align: right;">0.0689</td>
+<td style="text-align: right;">-0.1416</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">dbpedia-entity</td>
+<td style="text-align: right;">0.4148</td>
+<td style="text-align: right;">0.2360</td>
+<td style="text-align: right;">0.3627</td>
+<td style="text-align: right;">0.1976</td>
+<td style="text-align: right;">0.1943</td>
+<td style="text-align: right;">-0.1684</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">fever</td>
+<td style="text-align: right;">0.8007</td>
+<td style="text-align: right;">0.3366</td>
+<td style="text-align: right;">0.8273</td>
+<td style="text-align: right;">0.3216</td>
+<td style="text-align: right;">0.1533</td>
+<td style="text-align: right;">-0.6739</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">fiqa</td>
+<td style="text-align: right;">0.4725</td>
+<td style="text-align: right;">0.3570</td>
+<td style="text-align: right;">0.4820</td>
+<td style="text-align: right;">0.3123</td>
+<td style="text-align: right;">0.2144</td>
+<td style="text-align: right;">-0.2676</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">hotpotqa</td>
+<td style="text-align: right;">0.7166</td>
+<td style="text-align: right;">0.4023</td>
+<td style="text-align: right;">0.7683</td>
+<td style="text-align: right;">0.3939</td>
+<td style="text-align: right;">0.2651</td>
+<td style="text-align: right;">-0.5032</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">msmarco</td>
+<td style="text-align: right;">0.3034</td>
+<td style="text-align: right;">0.1999</td>
+<td style="text-align: right;">0.3243</td>
+<td style="text-align: right;">0.1581</td>
+<td style="text-align: right;">0.0563</td>
+<td style="text-align: right;">-0.2680</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">nfcorpus</td>
+<td style="text-align: right;">0.3230</td>
+<td style="text-align: right;">0.2320</td>
+<td style="text-align: right;">0.1970</td>
+<td style="text-align: right;">0.1439</td>
+<td style="text-align: right;">0.0889</td>
+<td style="text-align: right;">-0.1081</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">nq</td>
+<td style="text-align: right;">0.5193</td>
+<td style="text-align: right;">0.3234</td>
+<td style="text-align: right;">0.5666</td>
+<td style="text-align: right;">0.3152</td>
+<td style="text-align: right;">0.2055</td>
+<td style="text-align: right;">-0.3610</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">quora</td>
+<td style="text-align: right;">0.8170</td>
+<td style="text-align: right;">0.3218</td>
+<td style="text-align: right;">0.8697</td>
+<td style="text-align: right;">0.4306</td>
+<td style="text-align: right;">0.2805</td>
+<td style="text-align: right;">-0.5892</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">scidocs</td>
+<td style="text-align: right;">0.2065</td>
+<td style="text-align: right;">0.1423</td>
+<td style="text-align: right;">0.2833</td>
+<td style="text-align: right;">0.2095</td>
+<td style="text-align: right;">0.1970</td>
+<td style="text-align: right;">-0.0863</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">scifact</td>
+<td style="text-align: right;">0.8774</td>
+<td style="text-align: right;">0.4724</td>
+<td style="text-align: right;">0.9013</td>
+<td style="text-align: right;">0.6207</td>
+<td style="text-align: right;">0.4059</td>
+<td style="text-align: right;">-0.4954</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trec-covid</td>
+<td style="text-align: right;">0.7949</td>
+<td style="text-align: right;">0.7524</td>
+<td style="text-align: right;">0.8210</td>
+<td style="text-align: right;">0.7715</td>
+<td style="text-align: right;">0.7585</td>
+<td style="text-align: right;">-0.0625</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">webis-touche2020</td>
+<td style="text-align: right;">0.3709</td>
+<td style="text-align: right;">0.2779</td>
+<td style="text-align: right;">0.3629</td>
+<td style="text-align: right;">0.3050</td>
+<td style="text-align: right;">0.2809</td>
+<td style="text-align: right;">-0.0821</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-复核与用量">5　复核与用量</h2>
+<p>15 个英文 BEIR 任务各按查询长度秩四分位抽取 48 条，其中 12 条进入真机组。CQADupStack 覆盖 12 个论坛，SciFact 排除过去 5 条真机查询。MS MARCO 用 dev，其余用 test。每个语料库用独立抽取的 512 篇文档拟合 PCA，不使用测试标签。ZZ 映射为线性纠缠、两层，输入角度 π + 0.25 × clip(z, −3, 3)。保真度取逆电路的全零概率。</p>
+<p>IBM Open Plan 主作业 12 批，每批 300 条 × 512 次。主实验计量 516 秒，共 8.594544 RU。独立复测用时 23 秒。执行时长不含排队和编译。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">批次</th>
+<th style="text-align: right;">估算秒</th>
+<th style="text-align: right;">计量秒</th>
+<th style="text-align: right;">真机平均核</th>
+<th style="text-align: right;">反转对数</th>
+<th style="text-align: right;">Δ nDCG@10</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.38973</td>
+<td style="text-align: right;">852</td>
+<td style="text-align: right;">-0.31513</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.37626</td>
+<td style="text-align: right;">858</td>
+<td style="text-align: right;">-0.27656</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.38098</td>
+<td style="text-align: right;">837</td>
+<td style="text-align: right;">-0.11766</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.39209</td>
+<td style="text-align: right;">780</td>
+<td style="text-align: right;">-0.24080</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.38747</td>
+<td style="text-align: right;">843</td>
+<td style="text-align: right;">-0.26631</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.36970</td>
+<td style="text-align: right;">781</td>
+<td style="text-align: right;">-0.32216</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.38241</td>
+<td style="text-align: right;">768</td>
+<td style="text-align: right;">-0.19704</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.39868</td>
+<td style="text-align: right;">820</td>
+<td style="text-align: right;">-0.30538</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.36781</td>
+<td style="text-align: right;">799</td>
+<td style="text-align: right;">-0.27929</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.38772</td>
+<td style="text-align: right;">907</td>
+<td style="text-align: right;">-0.40111</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.38096</td>
+<td style="text-align: right;">815</td>
+<td style="text-align: right;">-0.22564</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">41.22</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0.39947</td>
+<td style="text-align: right;">743</td>
+<td style="text-align: right;">-0.41947</td>
+</tr>
+</tbody>
+</table>
+<p>真机提交前编译概率对冻结值的最大绝对误差为 6.88e-15。另外从归档 QPY 逐条重建活动线路，按实际测量位置求全零概率，从逐次读出重算计数并用原 qrels 独立复算四项检索指标。主实验按原样本的 12 个批次统计，未把读出次数或候选对当独立查询。</p>
+<p>本次证据限于固定抽样、候选生成器、一次设备运行窗口和一套角度映射。没有观察到量子检索优势。若目标是这组任务的检索质量，建议保留原维余弦排序。高维截断对照说明，研究压缩方案时还应与能保留语义信息的经典降维方法比较。</p>
+<p>公开版附逐查询指标、候选分数、全零计数和统计复核脚本。使用方法与可复核范围见仓库 README。</p>
+</body></html>
